@@ -47,6 +47,12 @@ describe('parseForecast', () => {
     expect(f.hours[1].isDay).toBe(false);
   });
 
+  it('rejects invalid is_day values', () => {
+    const bad = raw();
+    bad.hourly.is_day[0] = 2;
+    expect(() => parseForecast(bad, 'toronto')).toThrow(WeatherUnavailableError);
+  });
+
   it.each([null, 'oops', 42, {}, { hourly: {} }])('rejects a malformed response (%j)', (bad) => {
     expect(() => parseForecast(bad, 'toronto')).toThrow(WeatherUnavailableError);
   });

@@ -42,6 +42,7 @@ const HOURLY = [
 
 // Open-Meteo can return null for individual hours, so every value is nullable.
 const series = z.array(z.number().nullable());
+const daySeries = z.array(z.union([z.literal(0), z.literal(1), z.null()]));
 
 const responseSchema = z.object({
   hourly: z.object({
@@ -55,7 +56,7 @@ const responseSchema = z.object({
     wind_speed_10m: series,
     wind_gusts_10m: series,
     visibility: series,
-    is_day: series,
+    is_day: daySeries,
   }),
 });
 

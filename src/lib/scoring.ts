@@ -135,6 +135,15 @@ export function scoreSlot(index: HourIndex, date: string, start: number): SlotSc
   const precipHours = [1, 2].map((o) => at(o));
   const before = Array.from({ length: 12 }, (_, i) => at(i - 11)); // 12 hours up to the start
 
+  // Require at least one usable reading in either hour of the slot. Include
+  // every weather field used below so risk-only readings still count as data.
+  const hasUsableData = (h: HourData | undefined) =>
+    h !== undefined && [
+      h.temp, h.feelsLike, h.precipProb, h.precip, h.snowfall, h.weatherCode,
+      h.wind, h.gusts, h.visibility, h.isDay,
+    ].some((value) => value !== null && value !== undefined);
+  if (!precipHours.some(hasUsableData)) return null;
+
   const chance = max(nums(precipHours, (h) => h.precipProb));
   const precipList = nums(precipHours, (h) => h.precip);
   const snowCm = sum(nums(precipHours, (h) => h.snowfall));
@@ -149,10 +158,6 @@ export function scoreSlot(index: HourIndex, date: string, start: number): SlotSc
   const visibility = min(nums(readings, (h) => h.visibility));
   const priorMm = sum(nums(before, (h) => h.precip));
   const dayFlags = readings.flatMap((h) => (h && h.isDay !== null ? [h.isDay] : []));
-
-  if (chance === null && wind === null && feels === null && precipList.length === 0) {
-    return null; // nothing usable for this slot
-  }
 
   const penalties: Penalty[] = [];
   const add = (points: number, text: string) => {

@@ -39,10 +39,12 @@ export async function getForecast(city: CityId, deps: ForecastDeps): Promise<For
     console.error('Cache read failed, continuing without the cache:', err);
   }
 
-  const ageMs = (row: CacheRow) => now().getTime() - row.fetchedAt.getTime();
+  const cacheAge = cached ? now().getTime() - cached.fetchedAt.getTime() : null;
+  const validCacheAge =
+    cacheAge !== null && Number.isFinite(cacheAge) && cacheAge >= 0 ? cacheAge : null;
 
   // 1. Fresh enough: no call to Open-Meteo at all.
-  if (cached && ageMs(cached) < FRESH_MS) {
+  if (cached && validCacheAge !== null && validCacheAge < FRESH_MS) {
     return { forecast: cached.forecast, fetchedAt: cached.fetchedAt, stale: false };
   }
 
@@ -60,7 +62,7 @@ export async function getForecast(city: CityId, deps: ForecastDeps): Promise<For
     console.error('Open-Meteo request failed:', err);
 
     // 3. Open-Meteo is down: an older copy beats an error page.
-    if (cached && ageMs(cached) < STALE_MAX_MS) {
+    if (cached && validCacheAge !== null && validCacheAge < STALE_MAX_MS) {
       return { forecast: cached.forecast, fetchedAt: cached.fetchedAt, stale: true };
     }
     // 4. Nothing usable: a clear error the screen can show.

@@ -1,36 +1,44 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Showing Day Planner
 
-## Getting Started
+A weather-aware planner for real estate showings in the Greater Toronto Area. It uses hourly forecasts from Open-Meteo, ranks two-hour showing slots, and stores forecasts and saved showings in Supabase.
 
-First, run the development server:
+## Run locally
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+1. Install dependencies with `npm install`.
+2. Create `.env.local` with `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` from your Supabase project. Keep the service-role key server-side and out of browser code.
+3. Apply [`supabase/migrations/20261202000000_create_planner.sql`](supabase/migrations/20261202000000_create_planner.sql) in the Supabase SQL Editor.
+4. Start the app with `npm run dev`.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open `http://localhost:3000` to use the planner. Open-Meteo is free and does not require a key. `OPEN_METEO_BASE_URL` is optional and can point to a test endpoint.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## API
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- `GET /api/forecast?city=toronto` returns the seven-day forecast summaries and ranked days and slots. A successful response includes `fetchedAt` and `stale`.
+- `GET /api/showings` returns upcoming saved showings. Each item includes its booking-time score, current slot forecast, warning, `weatherState` (`fresh`, `stale`, or `unavailable`), and `weatherFetchedAt` (ISO timestamp or `null`).
+- `POST /api/showings` accepts JSON with `city`, `address`, `agentName`, `date` (`YYYY-MM-DD` in Toronto time), and `slotStart` (`10`, `12`, `14`, or `16`). It returns the saved showing; weather failure does not block saving.
 
-## Learn More
+Success responses use a `{ "data": ... }` envelope. Errors use `{ "error": { "code", "message", "details?" } }`; invalid input returns `400`, duplicate bookings return `409`, and unavailable forecasts return `503` where weather is required.
 
-To learn more about Next.js, take a look at the following resources:
+## Forecast cache and recommendations
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Forecasts are cached in Supabase per city. Entries are fresh for **1 hour**. If Open-Meteo is unavailable, the app can use a cached forecast up to **24 hours old**, marked stale; older or missing data is reported as unavailable. Each saved showing reports the forecast state and timestamp used. A booking made without weather data has no booking-time score, so later comparisons do not claim that the forecast turned bad.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Each two-hour slot starts at 100 points. Rain probability and amount, snowfall, wind and gusts, feels-like temperature, darkness, fog or poor visibility, and recent precipitation subtract points. Severe weather caps the score at 25. Scores are clamped to 0–100 and labeled **Great** (80–100), **Good** (60–79), **Fair** (40–59), or **Poor** (0–39). Daily rankings use each day’s best available slot; ties favor the earlier date and time. Slots without enough in-slot weather readings are not scored.
 
-## Deploy on Vercel
+Dates and showing times use `America/Toronto`, including daylight-saving changes, so agents see local Toronto dates and times regardless of the server timezone. Forecasts use approximate city-center coordinates: Brampton (43.7315, -79.7624), Mississauga (43.5890, -79.6441), Toronto (43.6532, -79.3832), Vaughan (43.8372, -79.5083), Oakville (43.4675, -79.6877), and Milton (43.5183, -79.8774). An individual property may differ from its city-center forecast.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Tests
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Run `npm test`. The unit suite covers Toronto time handling, Open-Meteo response validation, scoring and ranking, cache freshness and fallback, showing validation and warnings, and API route responses for weather freshness.
+
+## Submission details
+
+- Full name: [add your full name]
+- Email: [add your email]
+- GitHub repository: [add repository URL]
+- Live Vercel URL: [add URL]
+- Walkthrough video: [add video URL]
+
+## AI tools used / what AI got wrong
+
+[Describe the AI tools used and at least one mistake or change you identified.]

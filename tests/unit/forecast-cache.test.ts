@@ -57,6 +57,19 @@ describe('getForecast: cache hits', () => {
     await getForecast('toronto', { store, fetcher, now: () => NOW });
     expect(fetcher).not.toHaveBeenCalled();
   });
+
+  it('does not treat a future fetched_at timestamp as fresh or stale', async () => {
+    const store = makeStore({
+      forecast: cachedForecast,
+      fetchedAt: new Date(NOW.getTime() + MINUTE),
+    });
+    const fetcher = okFetcher();
+    const r = await getForecast('toronto', { store, fetcher, now: () => NOW });
+
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(r.forecast).toBe(freshForecast);
+    expect(r.stale).toBe(false);
+  });
 });
 
 describe('getForecast: cache misses', () => {

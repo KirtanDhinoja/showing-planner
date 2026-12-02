@@ -124,6 +124,28 @@ describe('scoreSlot: missing and extreme data', () => {
     expect(score(12, allNull)).toBeNull();
   });
 
+  it.each([
+    ['snowfall', { snowfall: 1 }],
+    ['gusts', { gusts: 80 }],
+    ['visibility', { visibility: 500 }],
+    ['weather code', { weatherCode: 95 }],
+  ])('recognizes %s-only readings as usable', (_name, value) => {
+    const r = score(12, {
+      temp: null, feelsLike: null, precipProb: null, precip: null, snowfall: null,
+      weatherCode: null, wind: null, gusts: null, visibility: null, isDay: null,
+    }, (_date, hour) => (hour === 13 ? value : {}));
+    expect(r).not.toBeNull();
+  });
+
+  it('returns null when neither hour in the slot has usable data', () => {
+    const allNull = {
+      temp: null, feelsLike: null, precipProb: null, precip: null, snowfall: null,
+      weatherCode: null, wind: null, gusts: null, visibility: null, isDay: null,
+    };
+    const r = score(12, allNull, (_date, hour) => (hour === 12 || hour === 13 ? allNull : {}));
+    expect(r).toBeNull();
+  });
+
   it('still scores when only the rain readings are missing, and says so', () => {
     const r = score(12, { precipProb: null, precip: null });
     expect(r).not.toBeNull();
