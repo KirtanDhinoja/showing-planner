@@ -43,13 +43,6 @@ Run `npm test`. The unit suite covers Toronto time handling, Open-Meteo response
 - Submit invalid details and a duplicate booking; confirm the form explains the errors.
 - With a stale cache or unavailable weather, confirm the status is clear and saving still works when weather is unavailable.
 
-## Submission details
-
-- Full name: [add your full name]
-- Email: [add your email]
-- GitHub repository: [add repository URL]
-- Live Vercel URL: [add URL]
-- Walkthrough video: [add video URL]
 
 ## AI tools used / what AI got wrong
 
