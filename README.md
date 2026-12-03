@@ -46,4 +46,4 @@ Run `npm test`. The unit suite covers Toronto time handling, Open-Meteo response
 
 ## AI tools used / what AI got wrong
 
-[Describe the AI tools used and at least one mistake or change you identified.]
+I used Claude to plan the architecture and scoring rules and to draft most of the code and tests[, and (name your other tool) for the interface]. I treated all of it as a draft: I ran `npm test`, `npm run build` and `npx tsc --noEmit` myself and reviewed what came out. Several things were wrong and I caught them. Some AI-written test code passed in Vitest but failed the TypeScript check, because Vitest does not type-check: a type cast in the Open-Meteo test was rejected (TS2352), and the ranked-slot list was typed as possibly having a null score (TS18047). I fixed the cast and added a stricter `ScoredSlot` type so the screens never need null checks. I also noticed that the `.env*` rule in `.gitignore` silently excluded `.env.example`, which would have left the public repo without its setup template, so I added `!.env.example`.
